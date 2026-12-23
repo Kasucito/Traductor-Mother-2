@@ -1,0 +1,13 @@
+/target/
+/*.exe
+compilar_log.txt
+traductor_datos/
+
+# Nunca subir el juego, los parches ni las sesiones
+*.gba
+*.bps
+*.ips
+*.sav
+*.ss[0-9]
+*.zip
+mother12_ediciones*.json
