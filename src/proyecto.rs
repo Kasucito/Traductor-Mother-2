@@ -1,6 +1,6 @@
 //! ROM, parche y ediciones cargadas: todo lo que no es interfaz.
 
-use crate::bps;
+use crate::{bps, ips};
 use crate::estado::{self, Part};
 use crate::rom::{self, EntryMode, Problem, Scan, TextEntry};
 use crate::text::{self, CharMap, Encoded};
@@ -78,6 +78,13 @@ fn status_part(e: &TextEntry, p: Part) -> Part {
 /// Modo con el que se guardan en la sesión los textos trasladados a la zona libre.
 const MOVED: &str = "moved";
 
+fn check(made: Result<Vec<u8>, String>, want: &[u8]) -> Result<(), String> {
+    match made {
+        Ok(r) if r == want => Ok(()),
+        _ => Err("El parche generado no reproduce la ROM; no se ha guardado.".into()),
+    }
+}
+
 impl Project {
     pub fn load_rom(&mut self, bytes: Vec<u8>) -> Result<String, String> {
         if bps::rom_crc32(&bytes) == rom::JP_CRC {
@@ -89,7 +96,7 @@ impl Project {
         }
         if rom::has_patch(&bytes) {
             self.set_base(bytes)?;
-            return Ok("ROM ya traducida abierta. Para exportar .bps abre también la japonesa.".into());
+            return Ok("ROM ya traducida abierta. Para exportar un parche abre también la japonesa.".into());
         }
         Err(format!(
             "No es Mother 1+2 (Japan) ni una versión traducida (CRC {:08X}, se esperaba {:08X}).",
@@ -100,8 +107,16 @@ impl Project {
 
     pub fn load_patch(&mut self, patch: &[u8]) -> Result<String, String> {
         let orig = self.orig.as_ref().ok_or("Abre primero la ROM japonesa.")?;
-        let patched = bps::apply_bps(orig, patch)?;
-        self.set_base(patched)?;
+        // El formato se mira por dentro: la extensión puede estar mal puesta.
+        if ips::is_ips(patch) {
+            let patched = ips::apply_ips(orig, patch)?;
+            if !rom::has_patch(&patched) {
+                return Err("Este .ips no deja los textos de MOTHER 2 donde se esperaban (0xC10000). Puede ser de otra traducción o de una ROM que no es la japonesa.".into());
+            }
+            self.set_base(patched)?;
+        } else {
+            self.set_base(bps::apply_bps(orig, patch)?)?;
+        }
         Ok(format!("Parche aplicado: {} líneas.", self.scan.entries.len()))
     }
 
@@ -498,13 +513,22 @@ impl Project {
     }
 
     pub fn build_bps(&self) -> Result<Vec<u8>, String> {
-        let orig = self.orig.as_ref().ok_or("Para exportar .bps abre también la ROM japonesa.")?;
-        let work = self.work.as_ref().ok_or("Abre primero el parche.")?;
+        let (orig, work) = self.both()?;
         let patch = bps::build_bps(orig, work);
-        match bps::apply_bps(orig, &patch) {
-            Ok(r) if r == *work => Ok(patch),
-            _ => Err("El parche generado no reproduce la ROM; no se ha guardado.".into()),
-        }
+        check(bps::apply_bps(orig, &patch), work)?;
+        Ok(patch)
+    }
+
+    pub fn build_ips(&self) -> Result<Vec<u8>, String> {
+        let (orig, work) = self.both()?;
+        let patch = ips::build_ips(orig, work)?;
+        check(ips::apply_ips(orig, &patch), work)?;
+        Ok(patch)
+    }
+
+    fn both(&self) -> Result<(&[u8], &[u8]), String> {
+        let work = self.work.as_ref().ok_or("Abre primero el parche.")?;
+        Ok((self.orig.as_ref().ok_or("Para exportar un parche abre también la ROM japonesa.")?, work))
     }
 
     pub fn set_char(&mut self, b: u8, c: Option<char>) {
@@ -818,5 +842,24 @@ mod tests {
         let Some(p) = open() else { return };
         assert!(p.rows.iter().all(|r| !r.raw.contains("CONSIDER:") && !r.raw.contains("new linebreaks")));
         assert!(p.scan.entries.len() > 5700);
+    }
+
+    #[test]
+    fn el_ips_da_la_misma_rom_que_el_bps() {
+        let Some(p) = open() else { return };
+        let patch = p.build_ips().unwrap();
+        let mut q = Project::default();
+        assert!(q.load_patch(&patch).is_err()); // Sin la ROM.
+        q.load_rom(p.orig.clone().unwrap()).unwrap();
+        q.load_patch(&patch).unwrap();
+        assert!(q.work == p.work && q.base_crc == p.base_crc);
+        assert_eq!(q.scan.entries.len(), p.scan.entries.len());
+        // Un .ips que no es de esta traducción se rechaza sin tocar lo abierto.
+        assert!(q.load_patch(b"PATCHEOF").is_err());
+        assert!(q.work == p.work);
+        println!("IPS {} BPS {}", patch.len(), p.build_bps().unwrap().len());
+        if let Ok(f) = std::env::var("M12_SALIDA") {
+            std::fs::write(f, patch).unwrap();
+        }
     }
 }

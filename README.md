@@ -1,6 +1,6 @@
 # Traductor de MOTHER 2
 
-Editor para traducir los textos de MOTHER 2 dentro de *Mother 1+2* (Game Boy Advance). Lee la ROM japonesa con un parche de traducción, enseña cada diálogo como se ve en el juego y exporta un parche `.bps` nuevo.
+Editor para traducir los textos de MOTHER 2 dentro de *Mother 1+2* (Game Boy Advance). Lee la ROM japonesa con un parche de traducción, enseña cada diálogo como se ve en el juego y exporta un parche nuevo, en `.bps` o `.ips`.
 
 ![Ventana del programa](docs/captura.png)
 
@@ -11,12 +11,12 @@ Editor para traducir los textos de MOTHER 2 dentro de *Mother 1+2* (Game Boy Adv
 - Revisa el parche y repara direcciones y códigos descolocados.
 - Enseña al lado el texto japonés equivalente, cuando lo encuentra.
 - Cambia a la vez todas las líneas repetidas.
-- Exporta `.bps` para compartir y `.gba` para probar.
+- Abre y exporta parches `.bps` e `.ips`, y exporta `.gba` para probar.
 
 ## Qué necesitas
 - Windows 10 u 11 de 64 bits.
 - Tu propia copia de la ROM *Mother 1+2 (Japan)*, sin modificar (CRC32 `0A44569C`).
-- Un parche `.bps` basado en [Mother2GbaTranslation](https://github.com/jeffman/Mother2GbaTranslation). Con la ROM japonesa sola no funciona.
+- Un parche `.bps` o `.ips` basado en [Mother2GbaTranslation](https://github.com/jeffman/Mother2GbaTranslation). Con la ROM japonesa sola no funciona.
 
 **Este repositorio no incluye la ROM ni ningún parche, y no se dan enlaces a ellos.**
 
@@ -46,7 +46,7 @@ $env:M12_JP="ruta\Mother 1+2 (Japan).gba"; $env:M12_BPS="ruta\parche.bps"; cargo
 | `src/vista.rs` | Vista previa con la fuente de la ROM |
 | `src/estado.rs` | Ventana de estado |
 | `src/proyecto.rs` | ROM, ediciones, sesión y exportación |
-| `src/bps.rs` | Parches BPS |
+| `src/bps.rs`, `src/ips.rs` | Parches BPS e IPS |
 | `src/main.rs`, `src/ui_theme.rs`, `src/sprites.rs`, `src/arranque.rs` | Interfaz |
 
 ## Límites conocidos

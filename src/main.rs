@@ -3,6 +3,7 @@
 #[cfg(windows)]
 mod arranque;
 mod bps;
+mod ips;
 mod estado;
 mod proyecto;
 mod rom;
@@ -42,6 +43,7 @@ type FilterKey = (Category, String, String, bool, bool, bool, u64);
 #[derive(PartialEq, Clone, Copy)]
 enum Pending {
     ExportBps,
+    ExportIps,
     ExportRom,
 }
 
@@ -234,7 +236,7 @@ impl App {
     fn open_many(&mut self, files: &[PathBuf]) {
         let rank = |p: &PathBuf| match ext(p).as_str() {
             "gba" | "bin" => 0,
-            "bps" => 1,
+            "bps" | "ips" => 1,
             _ => 2,
         };
         let mut v = files.to_vec();
@@ -254,14 +256,14 @@ impl App {
         };
         let kind = ext(path);
         let res = match kind.as_str() {
-            "bps" => self.p.load_patch(&bytes),
+            "bps" | "ips" => self.p.load_patch(&bytes),
             "json" => self.load_session(&bytes),
             _ => self.p.load_rom(bytes),
         };
         match res {
             Ok(m) => {
                 let slot = match kind.as_str() {
-                    "bps" => &mut self.recent.patch,
+                    "bps" | "ips" => &mut self.recent.patch,
                     "json" => &mut self.recent.session,
                     _ => &mut self.recent.rom,
                 };
@@ -360,10 +362,12 @@ impl App {
     fn export(&mut self, what: Pending) {
         let (name, filter, e) = match what {
             Pending::ExportBps => ("Mother 1+2 (ES) - Edit.bps", "Parche BPS", "bps"),
+            Pending::ExportIps => ("Mother 1+2 (ES) - Edit.ips", "Parche IPS", "ips"),
             Pending::ExportRom => ("Mother 1+2 (ES) - Edit.gba", "ROM de GBA", "gba"),
         };
         let data = match what {
             Pending::ExportBps => self.p.build_bps(),
+            Pending::ExportIps => self.p.build_ips(),
             Pending::ExportRom => self.p.work.clone().ok_or("Abre primero la ROM y el parche.".into()),
         };
         let data = match data {
@@ -627,6 +631,11 @@ impl App {
                         if icon_pill_button(ui, UiIcon::Export, "Exportar .bps", OK, Color32::from_rgb(4, 24, 16), OK, ready).clicked() && ready {
                             self.ask_export(Pending::ExportBps);
                         }
+                        if icon_pill_button(ui, UiIcon::Export, "Exportar .ips", PANEL_2, TEXT, BORDER, ready)
+                            .on_hover_text("El mismo parche en formato .ips. No comprueba la ROM al aplicarlo: usa .bps siempre que puedas.").clicked() && ready
+                        {
+                            self.ask_export(Pending::ExportIps);
+                        }
                         if icon_pill_button(ui, UiIcon::Cartridge, "Exportar .gba", PANEL_2, TEXT, BORDER, ready)
                             .on_hover_text("ROM lista para probar en el emulador").clicked() && ready
                         {
@@ -638,9 +647,9 @@ impl App {
                             self.save_session();
                         }
                         if icon_pill_button(ui, UiIcon::Folder, "Abrir…", PANEL_2, TEXT, BORDER, true)
-                            .on_hover_text("ROM (.gba), parche (.bps) o sesión (.json). Puedes elegir varios a la vez o arrastrarlos a la ventana.").clicked()
+                            .on_hover_text("ROM (.gba), parche (.bps o .ips) o sesión (.json). Puedes elegir varios a la vez o arrastrarlos a la ventana.").clicked()
                         {
-                            if let Some(v) = rfd::FileDialog::new().add_filter("ROM, parche o sesión", &["gba", "bin", "bps", "json"]).pick_files() {
+                            if let Some(v) = rfd::FileDialog::new().add_filter("ROM, parche o sesión", &["gba", "bin", "bps", "ips", "json"]).pick_files() {
                                 self.open_many(&v);
                             }
                         }
@@ -808,7 +817,7 @@ impl App {
                 ui.label(RichText::new(format!("{}  {s}", if done { "✔" } else { "•" })).size(13.5).color(if done { OK } else { TEXT }));
             };
             step(ui, self.p.orig.is_some(), "Mother 1+2 (Japan).gba, sin modificar");
-            step(ui, self.p.work.is_some(), "Tu parche en español (.bps)");
+            step(ui, self.p.work.is_some(), "Tu parche en español (.bps o .ips)");
             step(ui, false, "Tu sesión guardada (.json), si tienes una");
             ui.add_space(6.0);
             ui.label(RichText::new("Puedes elegir los tres a la vez con «Abrir…» o arrastrarlos a esta ventana.").color(MUTED));

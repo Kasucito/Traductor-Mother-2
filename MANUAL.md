@@ -1,9 +1,11 @@
 # Manual
 
 ## Uso
-1. **Abrir…**: elige a la vez la ROM japonesa, el parche `.bps` y, si la tienes, la sesión `.json`. También puedes arrastrarlos a la ventana.
+1. **Abrir…**: elige a la vez la ROM japonesa, el parche `.bps` o `.ips` y, si la tienes, la sesión `.json`. También puedes arrastrarlos a la ventana.
 2. Edita y guarda con **Ctrl+S**. **Ctrl+Intro** guarda y pasa a la siguiente. **Alt+Arriba/Abajo** cambia de línea.
-3. **Exportar .gba** para probar en el emulador; **Exportar .bps** para el parche final.
+3. **Exportar .gba** para probar en el emulador; **Exportar .bps** o **Exportar .ips** para el parche final.
+
+Es mejor compartir el `.bps`: avisa si alguien lo aplica a otra ROM. Un `.ips` se aplica a cualquiera sin decir nada, así que indica siempre que es para *Mother 1+2 (Japan)*.
 
 Cada cambio se copia en `traductor_datos\autoguardado.json`, junto al programa. «Continuar donde lo dejé» lo recupera.
 

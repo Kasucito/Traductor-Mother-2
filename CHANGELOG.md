@@ -10,4 +10,5 @@ Primera versión pública.
 - Revisión y reparación de direcciones y códigos.
 - Acciones de combate separadas: grupo, enemigos y los dos bandos.
 - Edición de líneas repetidas a la vez.
-- Sesiones, autoguardado y exportación a `.bps` y `.gba`.
+- Parches `.bps` e `.ips`: se abren y se exportan.
+- Sesiones, autoguardado y exportación a `.gba`.

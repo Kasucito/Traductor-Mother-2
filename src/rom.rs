@@ -1273,7 +1273,7 @@ fn is_note(s: &str) -> bool {
 
 pub fn scan_all(rom: &[u8], jp: Option<&[u8]>, cm: &CharMap) -> Result<Scan, String> {
     if !has_patch(rom) {
-        return Err("Esta ROM no lleva la traducción: aplica el parche .bps antes de leer los textos.".into());
+        return Err("Esta ROM no lleva la traducción: aplica el parche antes de leer los textos.".into());
     }
     let rs = roots();
     let dests: Vec<usize> = rs.iter().map(|r| root_dest(rom, r)).collect();
